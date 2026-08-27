@@ -22,8 +22,14 @@ aide:
 	@echo ""
 
 up: ## Demarre toute la chaine
+ifeq ($(OS),Windows_NT)
+	@if not exist .env copy .env.example .env >NUL
+	@if not exist data\travail mkdir data\travail
+	@if not exist airflow\logs mkdir airflow\logs
+else
 	@test -f .env || cp .env.example .env
 	@mkdir -p data/travail airflow/logs && chmod -R 777 data/travail airflow/logs
+endif
 	$(COMPOSE) up -d --build
 	@echo ""
 	@echo "Pret dans ~2 min (NiFi est lent) : make check"
