@@ -1,0 +1,28 @@
+{
+  "uid": "retail-operations",
+  "title": "Retail — Santé du pipeline",
+  "tags": ["retail", "operations", "slo"],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat", "title": "Dernier chargement", "gridPos": {"h": 5, "w": 8, "x": 0, "y": 0},
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "targets": [{"format": "table", "rawQuery": true, "rawSql": "SELECT coalesce((SELECT statut FROM journal_chargements ORDER BY horodatage DESC LIMIT 1), 'aucun') AS statut", "refId": "A"}],
+      "options": {"reduceOptions": {"calcs": ["last"], "values": false}, "textMode": "value", "colorMode": "background"}
+    },
+    {
+      "type": "stat", "title": "Taux de rejet — dernier run", "gridPos": {"h": 5, "w": 8, "x": 8, "y": 0},
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "targets": [{"format": "table", "rawQuery": true, "rawSql": "SELECT coalesce((SELECT taux_rejets FROM journal_chargements ORDER BY horodatage DESC LIMIT 1), 0) AS taux_rejets", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.02}, {"color": "red", "value": 0.2}]}}},
+      "options": {"reduceOptions": {"calcs": ["last"], "values": false}, "colorMode": "background"}
+    },
+    {
+      "type": "table", "title": "Historique des exécutions", "gridPos": {"h": 12, "w": 24, "x": 0, "y": 5},
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "targets": [{"format": "table", "rawQuery": true, "rawSql": "SELECT horodatage, execution, statut, fichiers_lus, lignes_vues, lignes_ecrites, lignes_rejetees, taux_rejets, bronze_prefix FROM journal_chargements ORDER BY horodatage DESC LIMIT 30", "refId": "A"}]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.env
+airflow/logs/
+data/travail/
+docs/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.venv/

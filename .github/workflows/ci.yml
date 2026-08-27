@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests qualite + chatbot (hors Docker)
+        env:
+          PYTHONPATH: src:api
+        run: |
+          pip install pytest ruff
+          ruff check src api tests airflow/dags
+          ruff format --check src api tests airflow/dags
+          python -m pytest tests/ -q
+
+  image-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image API
+        run: docker build -f api/Dockerfile -t retail-api:ci .
+
+  sql-schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: retail
+          POSTGRES_PASSWORD: retail
+          POSTGRES_DB: retail
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U retail -d retail"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appliquer et verifier le schema warehouse
+        env:
+          PGPASSWORD: retail
+        run: |
+          psql -h localhost -U retail -d retail -f sql/01_schema.sql
+          psql -h localhost -U retail -d retail -f sql/02_vues.sql
+          psql -h localhost -U retail -d retail -f sql/03_operations.sql
+          test "$(psql -h localhost -U retail -d retail -tAc "SELECT to_regclass('fact_sales')")" = "fact_sales"

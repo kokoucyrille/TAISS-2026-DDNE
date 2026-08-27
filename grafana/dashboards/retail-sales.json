@@ -1,0 +1,374 @@
+{
+  "uid": "retail-sales",
+  "title": "Ventes magasins — TP F3",
+  "tags": ["retail", "tp-f3"],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 5,
+  "refresh": "30s",
+  "time": {"from": "now-7d", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "magasin",
+        "label": "Magasin",
+        "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+        "definition": "SELECT nom FROM dim_store ORDER BY nom",
+        "query": "SELECT nom FROM dim_store ORDER BY nom",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 1,
+        "sort": 1,
+        "hide": 0
+      },
+      {
+        "type": "query",
+        "name": "produit",
+        "label": "Produit",
+        "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+        "definition": "SELECT nom FROM dim_product ORDER BY nom",
+        "query": "SELECT nom FROM dim_product ORDER BY nom",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 1,
+        "sort": 1,
+        "hide": 0
+      },
+      {
+        "type": "query",
+        "name": "mois",
+        "label": "Mois",
+        "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+        "definition": "SELECT DISTINCT to_char(make_date(annee, mois, 1), 'YYYY-MM') AS mois FROM dim_date ORDER BY 1",
+        "query": "SELECT DISTINCT to_char(make_date(annee, mois, 1), 'YYYY-MM') AS mois FROM dim_date ORDER BY 1",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 1,
+        "sort": 1,
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Chiffre d'affaires (tout le warehouse)",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT total_sales FROM v_sales_summary",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["last"], "fields": "", "values": false},
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "fixed", "fixedColor": "blue"}
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "CA (sélection Magasin / Produit / Mois)",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(total_amount), 0) AS ca_filtre FROM v_sales_ligne WHERE magasin = ANY(ARRAY[${magasin:sqlstring}]) AND produit = ANY(ARRAY[${produit:sqlstring}]) AND annee_mois = ANY(ARRAY[${mois:sqlstring}])",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["last"], "fields": "", "values": false},
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "fixed", "fixedColor": "orange"}
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Transactions",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT transactions FROM v_sales_summary",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["last"], "fields": "", "values": false},
+        "colorMode": "background",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Meilleur produit",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(best_selling_product, '—') AS best_selling_product FROM v_sales_summary",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["last"],
+          "fields": "best_selling_product",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "fixed", "fixedColor": "green"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Panier moyen",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 5},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN transactions = 0 THEN 0 ELSE round(total_sales / transactions, 2) END AS panier_moyen FROM v_sales_summary",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["last"], "fields": "", "values": false},
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "fixed", "fixedColor": "purple"}
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Transactions rejetees (dernier run)",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 5, "w": 8, "x": 8, "y": 5},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce((SELECT lignes_rejetees FROM journal_chargements ORDER BY horodatage DESC LIMIT 1), 0) AS transactions_rejetees",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["last"], "fields": "", "values": false},
+        "colorMode": "background",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "Filtres multiples",
+      "gridPos": {"h": 5, "w": 8, "x": 16, "y": 5},
+      "options": {
+        "mode": "markdown",
+        "content": "Cocher **un ou plusieurs** magasins / produits / mois, puis **cliquer en dehors** de la liste : les graphiques et le pavé orange se mettent à jour."
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Ventes par magasin (filtre Produit / Mois)",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 10, "w": 12, "x": 0, "y": 10},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT magasin AS store_name, ville, count(*) AS transactions, coalesce(sum(total_amount), 0) AS total_sales FROM v_sales_ligne WHERE magasin = ANY(ARRAY[${magasin:sqlstring}]) AND produit = ANY(ARRAY[${produit:sqlstring}]) AND annee_mois = ANY(ARRAY[${mois:sqlstring}]) GROUP BY magasin, ville ORDER BY total_sales DESC",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Ventes par produit (filtre Magasin / Mois)",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 10, "w": 12, "x": 12, "y": 10},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT produit AS product_name, categorie, coalesce(sum(quantity), 0) AS quantity, coalesce(sum(total_amount), 0) AS total_sales FROM v_sales_ligne WHERE magasin = ANY(ARRAY[${magasin:sqlstring}]) AND produit = ANY(ARRAY[${produit:sqlstring}]) AND annee_mois = ANY(ARRAY[${mois:sqlstring}]) GROUP BY produit, categorie ORDER BY total_sales DESC",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "CA filtré — v_sales_ligne (grain atomique, GROUP BY à la requête)",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 20},
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "CA par mois",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 21},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT annee_mois AS mois, coalesce(sum(total_amount), 0) AS chiffre_affaires FROM v_sales_ligne WHERE magasin = ANY(ARRAY[${magasin:sqlstring}]) AND produit = ANY(ARRAY[${produit:sqlstring}]) AND annee_mois = ANY(ARRAY[${mois:sqlstring}]) GROUP BY annee, mois, annee_mois ORDER BY annee, mois",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "single", "sort": "none"},
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "none",
+        "xTickLabelRotation": 0,
+        "xField": "mois"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "fixed", "fixedColor": "blue"}
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "CA par magasin",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 10, "w": 12, "x": 0, "y": 30},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT magasin, coalesce(sum(total_amount), 0) AS chiffre_affaires FROM v_sales_ligne WHERE magasin = ANY(ARRAY[${magasin:sqlstring}]) AND produit = ANY(ARRAY[${produit:sqlstring}]) AND annee_mois = ANY(ARRAY[${mois:sqlstring}]) GROUP BY magasin ORDER BY chiffre_affaires DESC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "single", "sort": "none"},
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "xField": "magasin"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "fixed", "fixedColor": "green"}
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "CA par produit",
+      "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+      "gridPos": {"h": 10, "w": 12, "x": 12, "y": 30},
+      "targets": [
+        {
+          "datasource": {"type": "postgres", "uid": "retail-warehouse"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT produit, coalesce(sum(total_amount), 0) AS chiffre_affaires FROM v_sales_ligne WHERE magasin = ANY(ARRAY[${magasin:sqlstring}]) AND produit = ANY(ARRAY[${produit:sqlstring}]) AND annee_mois = ANY(ARRAY[${mois:sqlstring}]) GROUP BY produit ORDER BY chiffre_affaires DESC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "single", "sort": "none"},
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "orientation": "horizontal",
+        "showValue": "never",
+        "stacking": "none",
+        "xField": "produit"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "fixed", "fixedColor": "purple"}
+        }
+      }
+    }
+  ]
+}
